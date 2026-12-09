@@ -2,6 +2,7 @@ package com.codingshuttle.anuj.module2RestApi.services;
 
 import com.codingshuttle.anuj.module2RestApi.dtos.EmployeeDTO;
 import com.codingshuttle.anuj.module2RestApi.entities.Employee;
+import com.codingshuttle.anuj.module2RestApi.exceptions.ResourceNotFoundException;
 import com.codingshuttle.anuj.module2RestApi.repositories.EmployeeRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,19 +51,24 @@ public class EmployeeService {
     }
 
     public EmployeeDTO updateEmployeeDetails(Long id, EmployeeDTO employeeDTO) {
-        Employee employee = modelMapper.map(employeeDTO, Employee.class);
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Resource Not Found with id: " + id));
+        modelMapper.map(employeeDTO, employee);
         employee.setId(id);
         Employee savedEmployee = employeeRepository.save(employee);
         return modelMapper.map(savedEmployee, EmployeeDTO.class);
     }
 
-
-    public boolean isExistById(Long id) {
-        return employeeRepository.existsById(id);
+    public void isExistById(Long id) {
+        boolean exists = employeeRepository.existsById(id);
+        if(!exists) throw new ResourceNotFoundException("Resource Not Found with id: " + id);
     }
 
     public EmployeeDTO updateEmployeeDetail(Long id, Map<String, Object> updates) {
-        Employee employee = employeeRepository.findById(id).orElse(null);
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Resource Not Found with id: " + id));
 // REFLECION API
 //        updates.forEach((field, value) -> {
 //            if (field.equals("id")) return; // Protect primary key
@@ -86,7 +92,7 @@ public class EmployeeService {
     }
 
     public Boolean deleteEmployeeById(Long id) {
-        if (!isExistById(id)) return false;
+        isExistById(id);
         employeeRepository.deleteById(id);
         return true;
     }

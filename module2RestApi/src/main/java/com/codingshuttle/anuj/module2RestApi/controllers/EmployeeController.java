@@ -2,6 +2,7 @@ package com.codingshuttle.anuj.module2RestApi.controllers;
 
 import com.codingshuttle.anuj.module2RestApi.dtos.EmployeeDTO;
 import com.codingshuttle.anuj.module2RestApi.entities.Employee;
+import com.codingshuttle.anuj.module2RestApi.exceptions.ResourceNotFoundException;
 import com.codingshuttle.anuj.module2RestApi.services.EmployeeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @RestController
@@ -32,17 +34,17 @@ public class EmployeeController {
     @GetMapping(path = "/{employeeId}")
     public ResponseEntity<EmployeeDTO> getEmployeeById(@PathVariable(name = "employeeId") Long id) {
         Optional<EmployeeDTO> employeeDTO = employeeService.getEmployeeById(id);
-        return employeeDTO.map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+        return employeeDTO.map(ResponseEntity::ok).orElseThrow(() -> new ResourceNotFoundException("Resource not found with id: " + id));
     }
 
     @PostMapping(path = "/")
-    public ResponseEntity<EmployeeDTO> createNewEmployee( @Valid @RequestBody EmployeeDTO employeeDTO) {
+    public ResponseEntity<EmployeeDTO> createNewEmployee(@Valid @RequestBody EmployeeDTO employeeDTO) {
         EmployeeDTO savedEmployeeDTO = employeeService.createNewEmployee(employeeDTO);
         return new ResponseEntity<>(savedEmployeeDTO, HttpStatus.CREATED);
     }
 
     @PutMapping(path = "/{id}")
-    public ResponseEntity<EmployeeDTO> updateEmployeeDetails(@PathVariable Long id,@Valid @RequestBody EmployeeDTO employeeDTO) {
+    public ResponseEntity<EmployeeDTO> updateEmployeeDetails(@PathVariable Long id, @Valid @RequestBody EmployeeDTO employeeDTO) {
         return ResponseEntity.ok(employeeService.updateEmployeeDetails(id, employeeDTO));
     }
 
@@ -54,9 +56,8 @@ public class EmployeeController {
     }
 
     @DeleteMapping(path = "/{id}")
-    public ResponseEntity<String> DeleteEmployeeById(@PathVariable Long id) {
+    public void DeleteEmployeeById(@PathVariable Long id) {
         boolean isDeleted = employeeService.deleteEmployeeById(id);
-        if (isDeleted) ResponseEntity.ok(true);
-        return ResponseEntity.notFound().build();
+        if (isDeleted) ResponseEntity.ok();
     }
 }
